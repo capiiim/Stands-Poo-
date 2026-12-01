@@ -1,6 +1,7 @@
 package filey.pd6.bd;
 
 import filey.pd6.modelo.Pago;
+import filey.pd6.modelo.ResumenPago;
 import filey.pd6.excepciones.*;
 import java.math.BigDecimal;
 import java.sql.*;
@@ -8,6 +9,8 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 public class PagoDAO {
     private final ConexionBD bd;
@@ -134,6 +137,59 @@ public class PagoDAO {
             c.commit();
             return datos;
         }
+    }
+
+    public List<ResumenPago> listarEditorialesLiquidadas() throws SQLException {
+        return listarResumenes().stream()
+                .filter(x -> x.saldoPendiente().signum() <= 0).toList();
+    }
+
+    public List<ResumenPago> listarEditorialesConSaldoPendiente() throws SQLException {
+        return listarPagosPendientes();
+    }
+
+    public List<ResumenPago> listarPagosPendientes() throws SQLException {
+        return listarResumenes().stream()
+                .filter(x -> x.saldoPendiente().signum() > 0).toList();
+    }
+
+    public List<ResumenPago> listarPagosPendientesPorEditorial(int editorialId) throws SQLException {
+        validarId(editorialId);
+        return listarPagosPendientes().stream()
+                .filter(x -> x.editorialId() == editorialId).toList();
+    }
+
+    public List<ResumenPago> listarEditorialesConPagosVencidos(LocalDate fechaConsulta) throws SQLException {
+        if (fechaConsulta == null) throw new DatosInvalidosException("Fecha de consulta obligatoria.");
+        return listarEditorialesConSaldoPendiente().stream()
+                .filter(x -> x.fechaLimite().isBefore(fechaConsulta)).toList();
+    }
+
+    private List<ResumenPago> listarResumenes() throws SQLException {
+        String sql = """
+                SELECT e.id AS editorial_id, e.nombre, r.id AS reservacion_id,
+                       r.fecha_limite, r.costo_total, p.monto
+                FROM reservaciones r
+                JOIN editoriales e ON e.id = r.editorial_id
+                LEFT JOIN pagos p ON p.reservacion_id = r.id
+                WHERE r.estado <> 'CANCELADA'
+                ORDER BY e.id, r.id, p.id
+                """;
+        Map<Integer, ResumenPago> datos = new LinkedHashMap<>();
+        try (Connection c = bd.conectar(); PreparedStatement ps = c.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                int id = rs.getInt("reservacion_id");
+                ResumenPago anterior = datos.get(id);
+                BigDecimal pagado = anterior == null ? new BigDecimal("0.00") : anterior.totalPagado();
+                String monto = rs.getString("monto");
+                if (monto != null) pagado = pagado.add(new BigDecimal(monto));
+                datos.put(id, new ResumenPago(rs.getInt("editorial_id"), rs.getString("nombre"), id,
+                        LocalDate.parse(rs.getString("fecha_limite")),
+                        new BigDecimal(rs.getString("costo_total")), pagado));
+            }
+        }
+        return new ArrayList<>(datos.values());
     }
 
     public Pago buscar(int id) throws SQLException, RegistroNoEncontradoException {
