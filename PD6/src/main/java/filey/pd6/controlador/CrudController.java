@@ -59,11 +59,21 @@ public class CrudController {
             reservaciones.actualizar(new Reservacion(r, s, e, inicio.toString(), limite.plusDays(1).toString(), "ACTIVA", reservaciones.buscar(r).costoTotal()));
             mostrarTodo();
 
+            // Una reservacion sin abonos tambien tiene un saldo pendiente.
+            vista.mostrarPagosPendientes("PAGOS PENDIENTES ANTES DE ABONAR", pagos.listarPagosPendientes(), inicio);
+
             vista.mensaje("\n--- PAGOS: registrar dos abonos ---");
             pagos.crear(new Pago(p, r, inicio.plusDays(1), new BigDecimal("5000.00")));
             pagos.crear(new Pago(p + 1, r, inicio.plusDays(20), new BigDecimal("10000.00")));
             vista.mostrarPagos(pagos.listar());
             vista.mensaje("Saldo pendiente: $" + pagos.saldoPendiente(r));
+            vista.mostrarPagosPendientes("PAGOS PENDIENTES PARA CUBRIR RESERVACIONES", pagos.listarPagosPendientes(), limite);
+            vista.mostrarPagosPendientes("PAGOS PENDIENTES DE LA EDITORIAL " + e,
+                    pagos.listarPagosPendientesPorEditorial(e), limite);
+            // Fecha simulada posterior al limite para demostrar el reporte de vencimientos.
+            vista.mostrarResumenPagos("EDITORIALES CON PAGOS VENCIDOS (fecha de ejemplo: " + limite.plusDays(2) + ")",
+                    pagos.listarEditorialesConPagosVencidos(limite.plusDays(2)));
+
 
             vista.mensaje("\n--- PAGOS: consultar noviembre de 2026 ---");
             vista.mostrarPagos(pagos.listarPorMes(YearMonth.of(2026, 11)));
@@ -77,6 +87,9 @@ public class CrudController {
             pagos.actualizar(new Pago(p + 1, r, inicio.plusDays(20), new BigDecimal("15000.00")));
             vista.mostrarPagos(pagos.listarPorReservacion(e, r));
             vista.mensaje("Saldo pendiente: $" + pagos.saldoPendiente(r));
+            vista.mostrarResumenPagos("EDITORIALES LIQUIDADAS", pagos.listarEditorialesLiquidadas());
+            vista.mostrarPagosPendientes("PAGOS PENDIENTES PARA CUBRIR RESERVACIONES", pagos.listarPagosPendientes(), limite);
+
             try {
                 pagos.crear(new Pago(p + 2, r, inicio.plusDays(2), new BigDecimal("1.00")));
             } catch (PagoInvalidoException ex) {

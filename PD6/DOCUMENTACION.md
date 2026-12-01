@@ -27,7 +27,7 @@ La BD de esta entrega es `filey_pd6.db`, independiente de PD5, y se genera al ej
 | Stand | StandDAO | crear | buscar, listar | actualizar | eliminar |
 | Editorial | EditorialDAO | crear | buscar, listar | actualizar | eliminar |
 | Reservacion | ReservacionDAO | crear | buscar, listar | actualizar | eliminar |
-| Pago | PagoDAO | crear | buscar, listar, listarPorMes, listarPorReservacion, saldoPendiente | actualizar | eliminar |
+| Pago | PagoDAO | crear | buscar, listar, listarPorMes, listarPorReservacion, saldoPendiente, listarEditorialesLiquidadas, listarEditorialesConSaldoPendiente, listarEditorialesConPagosVencidos, listarPagosPendientes, listarPagosPendientesPorEditorial | actualizar | eliminar |
 
 Cada DAO recibe ConexionBD en su constructor. No hay SQL en el controlador ni en los modelos. Para Pago, `crear(Pago dato)` registra un abono y `actualizar(Pago dato)` corrige su fecha o monto, sin transferirlo a otra reservación. `eliminar(int id)` elimina un abono (corrección administrativa del ejercicio) y el saldo se recalcula al consultar. Las altas y modificaciones validan las reglas dentro de una transacción; si ocurre un error, se revierte la operación.
 
@@ -36,6 +36,24 @@ Consultas adicionales de PagoDAO:
 - `listarPorMes(YearMonth mes)`: busca los pagos desde el primer día del mes indicado (incluido) hasta el primer día del siguiente mes (excluido). Se considera el año y el mes.
 - `listarPorReservacion(int editorialId, int reservacionId)`: comprueba que la reservación pertenezca a esa editorial y usa JOIN para obtener sus abonos.
 - `saldoPendiente(int reservacionId)`: costo total menos la suma de los montos de los pagos registrados. El saldo no se duplica en la BD.
+
+### Reportes de liquidación
+
+- `listarEditorialesLiquidadas()`: muestra cada reservación cuyo saldo es cero o menor.
+- `listarEditorialesConSaldoPendiente()`: muestra las reservaciones cuyo saldo es positivo, incluidas las vencidas.
+- `listarEditorialesConPagosVencidos(LocalDate fechaConsulta)`: muestra las reservaciones con saldo positivo y fecha límite anterior a la fecha de consulta. Una fecha nula dispara `DatosInvalidosException(String mensaje)`. Para consultar al día de hoy se puede pasar `LocalDate.now()`.
+
+Los tres reportes excluyen reservaciones canceladas. Cada fila identifica la editorial y una reservación concreta; si tiene varias reservaciones, una liquidada no implica que las demás estén pagadas. Se muestran costo total, total abonado, saldo y fecha límite. Se usa un JOIN y un LEFT JOIN para incluir reservaciones sin abonos, y se suman los importes con BigDecimal. La fecha de consulta solo se usa para comparar el vencimiento, no para reconstruir un saldo histórico. No se agregan tablas ni se modifican relaciones: `ResumenPago` es un record de consulta. La vista presenta los resultados y el controlador demuestra los reportes antes y después de liquidar el ejemplo.
+
+### Lista de pagos pendientes para cubrir una reservación
+
+`PagoDAO.listarPagosPendientes()` reutiliza `listarResumenes()` y conserva solamente las reservaciones con saldo mayor que cero. `listarEditorialesConSaldoPendiente()` delega en ese método para no duplicar la lógica. `listarPagosPendientesPorEditorial(int editorialId)` filtra adicionalmente por el ID de la editorial; un ID no positivo dispara `DatosInvalidosException`. Un ID positivo sin resultados devuelve una lista vacía.
+
+La consulta relaciona editoriales, reservaciones y pagos. El LEFT JOIN permite incluir una reservación sin abonos. Los importes se suman con BigDecimal y `ResumenPago.saldoPendiente()` resta el total abonado al costo de la reservación. No se almacena un pago ficticio ni se modifica la base de datos. Las reservaciones canceladas se excluyen y las liquidadas no aparecen en esta lista.
+
+`CrudController` llama a los métodos del DAO y pasa el resultado a `ConsolaVista.mostrarPagosPendientes(...)`, que presenta editorial, ID de reservación, costo total, total abonado, cantidad que falta pagar, fecha límite y si el saldo está vigente o vencido. Se usa una fecha de consulta explícita para la demostración; el último día de pago todavía es vigente. La fecha no reconstruye saldos históricos.
+
+Ejemplo de la demostración: costo $20,000.00; antes de abonar faltan $20,000.00; después de dos abonos de $5,000.00 y $10,000.00 faltan $5,000.00. Después de corregir el segundo abono a $15,000.00, el saldo llega a cero y la reservación desaparece del reporte. Esta es una consulta READ, no una nueva operación de registro de pagos.
 
 ## 5. Reglas de pagos
 

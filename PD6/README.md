@@ -2,10 +2,6 @@
 
 Continuación de PD5 con la entidad Pago y CRUD de stands, editoriales, reservaciones y pagos mediante MVC, JDBC y SQLite.
 
-### Enlace al video
-
-[Ver video explicativo de la PD6](https://drive.google.com/drive/folders/1WUVff4EWschvKv0dBe83z03XKOY_HswG?usp=sharing)
-
 ## Ejecutar
 
 Requiere JDK 17 o superior y Maven. Desde la carpeta PD6:
