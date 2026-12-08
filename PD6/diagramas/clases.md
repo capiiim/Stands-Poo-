@@ -23,6 +23,8 @@ classDiagram
         +mostrarEditoriales(List~Editorial~ xs) void
         +mostrarReservaciones(List~Reservacion~ xs) void
         +mostrarPagos(List~Pago~ xs) void
+        +mostrarResumenPagos(String titulo, List~ResumenPago~ xs) void
+        +mostrarPagosPendientes(String titulo, List~ResumenPago~ xs, LocalDate fechaConsulta) void
     }
     class ConexionBD {
         -String URL
@@ -63,6 +65,12 @@ classDiagram
         +listarPorMes(YearMonth mes) List~Pago~
         +listarPorReservacion(int editorialId, int reservacionId) List~Pago~
         +saldoPendiente(int reservacionId) BigDecimal
+        +listarEditorialesLiquidadas() List~ResumenPago~
+        +listarEditorialesConSaldoPendiente() List~ResumenPago~
+        +listarPagosPendientes() List~ResumenPago~
+        +listarPagosPendientesPorEditorial(int editorialId) List~ResumenPago~
+        +listarEditorialesConPagosVencidos(LocalDate fechaConsulta) List~ResumenPago~
+        -listarResumenes() List~ResumenPago~
         -validarPago(Connection c, Pago dato, int excluirId) void
     }
     class Stand {
@@ -92,6 +100,15 @@ classDiagram
         +LocalDate fechaPago
         +BigDecimal monto
     }
+    class ResumenPago {
+        +int editorialId
+        +String editorial
+        +int reservacionId
+        +LocalDate fechaLimite
+        +BigDecimal costoTotal
+        +BigDecimal totalPagado
+        +saldoPendiente() BigDecimal
+    }
     class PagoInvalidoException {
         +PagoInvalidoException(int reservacionId, String motivo)
     }
@@ -111,6 +128,8 @@ classDiagram
     CrudController --> PagoDAO
     PagoDAO --> ConexionBD
     PagoDAO ..> Pago
+    PagoDAO ..> ResumenPago
+    ConsolaVista ..> ResumenPago
     PagoDAO ..> PagoInvalidoException
     PagoDAO ..> RegistroNoEncontradoException
     PagoDAO ..> DatosInvalidosException
