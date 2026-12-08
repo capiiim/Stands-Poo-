@@ -21,6 +21,6 @@ Se genera `filey_pd6.db` automáticamente. Main demuestra el CRUD de las cuatro 
 - [Diagrama de clases](diagramas/clases.md)
 - [Diagrama entidad-relación](diagramas/entidad-relacion.md)
 - [Esquema SQL](bd/esquema.sql)
-- [Guía para el video](GUIA_DE_PRESENTACION.md)
+
 
 
