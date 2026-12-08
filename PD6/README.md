@@ -1,6 +1,9 @@
 # PD6 - FILEY: pagos de reservaciones
 
 Continuación de PD5 con la entidad Pago y CRUD de stands, editoriales, reservaciones y pagos mediante MVC, JDBC y SQLite.
+## Video
+
+[Ver video explicativo de la PD6](https://drive.google.com/drive/folders/1WUVff4EWschvKv0dBe83z03XKOY_HswG?usp=sharing
 
 ## Ejecutar
 
@@ -20,6 +23,4 @@ Se genera `filey_pd6.db` automáticamente. Main demuestra el CRUD de las cuatro 
 - [Esquema SQL](bd/esquema.sql)
 - [Guía para el video](GUIA_DE_PRESENTACION.md)
 
-## Video
 
-Pendiente: agregar aquí la URL del video de máximo cinco minutos con permiso de acceso.
