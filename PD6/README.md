@@ -3,7 +3,7 @@
 Continuación de PD5 con la entidad Pago y CRUD de stands, editoriales, reservaciones y pagos mediante MVC, JDBC y SQLite.
 ## Video
 
-[Ver video explicativo de la PD6](https://drive.google.com/drive/folders/1WUVff4EWschvKv0dBe83z03XKOY_HswG?usp=sharing
+[Ver video explicativo de la PD6](https://drive.google.com/drive/folders/1WUVff4EWschvKv0dBe83z03XKOY_HswG?usp=sharing)
 
 ## Ejecutar
 
